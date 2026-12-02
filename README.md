@@ -7,3 +7,21 @@ One of the key features of the project is its ability to handle multiple types o
 To enhance intelligence and flexibility, optional integration with advanced AI APIs can be implemented, allowing the bot to handle more complex queries beyond keyword matching. This makes the system scalable and adaptable for future improvements.
 
 Overall, the Smart Campus Query Bot reduces manual effort, saves time, and improves communication within the campus. It serves as a practical solution for modern educational environments by leveraging AI to automate routine information access, thereby enhancing productivity and user satisfaction.
+
+## Running locally
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Questions about exams, fees, attendance and the timetable are answered instantly from
+the built-in campus data (`CAMPUS_DATA` in `app.py`). To enable AI answers for
+everything else, provide an OpenAI key either as an environment variable
+(`OPENAI_API_KEY=...`) or in `.streamlit/secrets.toml`:
+
+```toml
+OPENAI_API_KEY = "sk-..."
+```
+
+Without a key the app still runs and answers from campus data only.
