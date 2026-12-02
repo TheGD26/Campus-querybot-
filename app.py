@@ -38,7 +38,7 @@ CAMPUS_DATA = {
     "timetable": {
         "label": "🗓️ Timetable",
         "question": "Where can I find my class timetable?",
-        "keywords": ["timetable", "time table", "schedule", "class timing", "class timings", "classes"],
+        "keywords": ["timetable", "time table", "schedule", "class timing", "class timings"],
         "answer": "Your class timetable is available on the **student portal**.",
     },
 }
@@ -92,13 +92,12 @@ def get_campus_answer(query):
     if not scores:
         return None, None
 
-    best = max(scores.values())
-    matched = [key for key, score in scores.items() if score == best]
+    # Answer every topic the question touches, most relevant first.
+    matched = sorted(scores, key=scores.get, reverse=True)
     if len(matched) == 1:
         key = matched[0]
         return CAMPUS_DATA[key]["answer"], key
 
-    # Several topics are equally relevant: answer all of them.
     answer = "\n\n".join(
         f"**{CAMPUS_DATA[key]['label']}** — {CAMPUS_DATA[key]['answer']}" for key in matched
     )
