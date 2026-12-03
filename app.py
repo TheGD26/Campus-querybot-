@@ -64,7 +64,10 @@ def get_api_key():
         key = st.secrets.get("OPENAI_API_KEY")
     except Exception:  # No secrets.toml present -> Streamlit raises.
         key = None
-    return key or os.getenv("OPENAI_API_KEY")
+    key = key or os.getenv("OPENAI_API_KEY") or ""
+    # Pasted keys often carry spaces, newlines or stray (smart) quotes.
+    key = key.strip().strip("\"'“”‘’").strip()
+    return key or None
 
 
 @st.cache_resource(show_spinner=False)
