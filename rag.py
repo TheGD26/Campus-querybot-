@@ -38,6 +38,27 @@ _STOPWORDS = set(
 )
 
 
+def explain_openai_error(exc: Exception) -> str:
+    """Turn an OpenAI exception into a short, actionable message (no secrets)."""
+    name = type(exc).__name__
+    code = getattr(exc, "code", None) or ""
+    if name == "AuthenticationError":
+        return ("OpenAI rejected the API key. Check OPENAI_API_KEY in "
+                ".streamlit/secrets.toml (no extra spaces/quotes) and restart the app.")
+    if name == "RateLimitError" and code == "insufficient_quota":
+        return ("Your OpenAI account has no credit left (or billing isn't set up). "
+                "Add credit at platform.openai.com → Settings → Billing.")
+    if name == "RateLimitError":
+        return "OpenAI rate limit reached. Wait a minute and try again."
+    if name in ("PermissionDeniedError", "NotFoundError"):
+        return ("This API key can't use the required model. In platform.openai.com → "
+                "API keys, allow the key (or its project) to use gpt-4o-mini and "
+                "text-embedding-3-small.")
+    if name in ("APIConnectionError", "APITimeoutError"):
+        return "Couldn't connect to OpenAI. Check your internet connection."
+    return f"OpenAI error ({name}). See the terminal running the app for details."
+
+
 # --------------------------------------------------------------------------- #
 # Loading and chunking
 # --------------------------------------------------------------------------- #
@@ -267,7 +288,10 @@ class DocumentIndex:
             try:
                 resp = client.embeddings.create(model=EMBED_MODEL, input=texts)
             except Exception as exc:
-                report.errors.append(f"Embedding failed, using keyword search only: {exc}")
+                print(f"[campus-bot] embedding error: {exc!r}")
+                report.errors.append(
+                    f"Semantic search is off (keyword search still works): {explain_openai_error(exc)}"
+                )
                 return
             vectors = np.array([d.embedding for d in resp.data], dtype=np.float32)
             vectors /= np.linalg.norm(vectors, axis=1, keepdims=True) + 1e-12

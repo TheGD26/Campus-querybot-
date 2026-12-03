@@ -12,7 +12,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from rag import DocumentIndex, SUPPORTED_SUFFIXES
+from rag import DocumentIndex, SUPPORTED_SUFFIXES, explain_openai_error
 
 try:
     from openai import OpenAI
@@ -278,6 +278,9 @@ with st.sidebar:
         )
 
     stats = index.stats()
+    if client and stats["chunks"] and stats["embedded"] < stats["chunks"]:
+        st.caption("⚠️ Some documents aren't embedded yet, so search uses keywords only "
+                   "for them. Fix the OpenAI issue, then click *Re-scan data folder*.")
     st.subheader("Knowledge base")
     if stats["chunks"]:
         st.caption(
@@ -354,11 +357,10 @@ if user_input:
                 reply = st.write_stream(stream_ai_answer(client, st.session_state.messages, sources))
                 kind = "rag"
             except Exception as exc:  # Network, auth, rate-limit, ...
-                print(f"[campus-bot] OpenAI error: {exc!r}")  # Details stay server-side.
-                reply = (
-                    "Sorry, I couldn't reach the AI service right now. Please try again "
-                    "in a moment. The passages I found are listed under *Sources*."
-                )
+                print(f"[campus-bot] OpenAI error: {exc!r}")  # Full details in the terminal.
+                reply = f"Sorry, I couldn't get an AI answer. {explain_openai_error(exc)}"
+                if sources:
+                    reply += "\n\nThe passages I found are listed under *Sources*."
                 kind = "error"
                 st.markdown(reply)
 
