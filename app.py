@@ -41,18 +41,20 @@ WELCOME_MESSAGE = (
     "and I'll show you which document and page the answer came from."
 )
 
+NOT_FOUND_PHRASE = "I couldn't find this in your documents."
+
 SYSTEM_PROMPT = """You are RIT's campus and study assistant for students.
 Answer the question using the numbered context passages taken from the student's
 college documents and course notes.
 
 Rules:
 - Base your answer on the passages and cite them inline like [1] or [2][3].
-- If the passages do not contain the answer, start with "I couldn't find this in
-  your documents." You may then add a short answer from general knowledge, under
+- If the passages do not contain the answer, start with exactly
+  "{not_found}" You may then add a short answer from general knowledge, under
   a line that says "**General knowledge:**", without citations.
 - Be concise and student-friendly. Use bullet points or numbered steps for
   algorithms and processes. Do not invent campus-specific facts (dates, rules).
-"""
+""".format(not_found=NOT_FOUND_PHRASE)
 
 
 # --------------------------------------------------------------------------- #
@@ -192,6 +194,7 @@ def passages_only_answer(chunks):
 # --------------------------------------------------------------------------- #
 SOURCE_BADGES = {
     "rag": "📚 Answered from your documents — expand *Sources* to check",
+    "general": "💡 Not in your documents — general knowledge, verify before relying on it",
     "passages": "🔎 Keyword search results (AI off)",
     "error": "⚠️ AI service error",
 }
@@ -211,7 +214,8 @@ def render_message(message):
     with st.chat_message(message["role"], avatar=avatar):
         st.markdown(message["content"])
         if message["role"] == "assistant":
-            render_sources(message.get("sources"))
+            if message.get("kind") != "general":  # sources weren't used for this answer
+                render_sources(message.get("sources"))
             badge = SOURCE_BADGES.get(message.get("kind"))
             if badge:
                 st.caption(badge)
@@ -358,7 +362,7 @@ if user_input:
         else:
             try:
                 reply = st.write_stream(stream_ai_answer(client, st.session_state.messages, sources))
-                kind = "rag"
+                kind = "general" if NOT_FOUND_PHRASE.lower() in (reply or "")[:120].lower() else "rag"
             except Exception as exc:  # Network, auth, rate-limit, ...
                 print(f"[campus-bot] OpenAI error: {exc!r}")  # Full details in the terminal.
                 reply = f"Sorry, I couldn't get an AI answer. {explain_openai_error(exc)}"
