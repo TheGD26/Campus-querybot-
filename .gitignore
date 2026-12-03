@@ -3,3 +3,11 @@ __pycache__/
 .venv/
 .streamlit/secrets.toml
 .env
+
+# Generated search index
+index/
+
+# Course notes / documents stay local (the repo is public). Only the sample
+# campus info file is committed.
+data/*
+!data/campus_info.md
