@@ -30,7 +30,7 @@ CHUNK_OVERLAP = 200
 EMBED_BATCH = 100
 RRF_K = 60
 
-_TOKEN_RE = re.compile(r"[a-z0-9]+(?:\*)?")
+_TOKEN_RE = re.compile(r"[a-z0-9]+(?:\*|\+)?")
 _STOPWORDS = set(
     "a an and are as at be by for from has have how i in is it its of on or that the "
     "this to was were what when where which who why will with do does can my me you "
